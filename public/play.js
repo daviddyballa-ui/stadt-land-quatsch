@@ -10,7 +10,7 @@ let av = store.get('avatar'); if (!okAv(av)) av = randomAvatar();
 let session = store.get('session'); if (session && urlPin && session.pin !== urlPin) session = null;
 let pin = urlPin, name = store.get('name', ''), error = null, note = '', busy = false, editing = false, key = uuid();
 let local = session ? 'connecting' : pin.length === 6 ? 'join' : 'home', state = null, end = 0, screen = '', clock, timer;
-let sheet = { round: 0, answers: [], done: false }, ballot = { at: '', no: new Set(), star: null, sent: false }, draftTimer;
+let sheet = { round: 0, answers: [], done: false }, ballot = { at: '', no: null, star: null, sent: false }, draftTimer;
 const say = t => { $('#live').textContent = t; }, me = () => state.players.find(p => p.id === state.me);
 
 // ---------- Verbindung ----------
@@ -27,7 +27,7 @@ const on = {
     state = m; end = Date.now() + m.duration - m.sinceMs;
     if (['write', 'last'].includes(m.phase) && sheet.round !== m.round) { sheet = { round: m.round, answers: m.cats.map((_, i) => m.answers?.[i] ?? ''), done: !!m.done }; }
     if (m.phase === 'lobby') sheet.round = 0; else editing = false;
-    const at = m.round + '/' + m.item; if (m.phase === 'vote' && ballot.at !== at) ballot = { at, no: new Set(), star: null, sent: !!m.voted };
+    const at = m.round + '/' + m.item; if (m.phase === 'vote' && ballot.at !== at) ballot = { at, no: null, star: null, sent: !!m.voted };
     render();
   },
   error(m, sent) {
@@ -45,7 +45,7 @@ function drop(text = '', noPin) { session = state = null; store.set('session', n
 const letterOk = v => { const s = v.toLowerCase().replace(/^[^\p{L}\p{N}]*(der|die|das|den|dem|ein|eine|einen|einem|einer)\s+(?=[\p{L}\p{N}])/u, '').normalize('NFD').replace(/[^a-z0-9ß]/g, ''); return !s || s[0] === state.letter.toLowerCase(); };
 const draft = () => { clearTimeout(draftTimer); draftTimer = null; if (!sheet.done) net.send({ t: 'draft', round: sheet.round, answers: sheet.answers }); };
 function hand() { clearTimeout(draftTimer); draftTimer = null; sheet.done = true; net.send({ t: 'done', round: sheet.round, answers: sheet.answers }); navigator.vibrate?.(60); render(); }
-function sendVote() { if (ballot.sent) return; ballot.sent = true; net.send({ t: 'vote', round: state.round, item: state.item, no: [...ballot.no], star: ballot.star }); render(); }
+function sendVote() { if (ballot.sent) return; ballot.sent = true; net.send({ t: 'vote', round: state.round, item: state.item, no: ballot.no, star: ballot.star }); render(); }
 
 // ---------- Ansichten ----------
 function pick() {
@@ -123,18 +123,18 @@ function handed() { return mid(`${sticker(me().av, 'boil')}<p class="note">Abgeg
 after.handed = () => { $('#back').onclick = () => { sheet.done = false; draft(); render(); }; };
 
 function vote() {
-  return `<div class="vote">${bar('Was zählt?')}<h1>${ransom(state.cats[state.item - 1], state.cats[state.item - 1], { max: 12 })}</h1><p class="hint">Stern für die lustigste Antwort. Kreuz, wenn sie nicht zählen soll. Bei mehr als der Hälfte Kreuzen gibt es 0 Punkte.</p>${state.entries.map(e => { const mine = state.mine.includes(e.k); return `<div class="item" data-k="${e.k}">${strip(e.text, e.text + state.item)}${mine ? '<em>Das ist deine.</em>' : `${e.fits ? `<button type="button" class="st" aria-pressed="false" aria-label="Stern für ${esc(e.text)}">${star}</button><button type="button" class="no" aria-pressed="false" aria-label="${esc(e.text)} zählt nicht">${cross}</button>` : '<em style="grid-column:3">Falscher Buch&shy;stabe</em>'}`}</div>`; }).join('')}<button class="go wide" id="ok">Fertig</button></div>`;
+  return `<div class="vote">${bar('Was zählt?')}<h1>${ransom(state.cats[state.item - 1], state.cats[state.item - 1], { max: 12 })}</h1><p class="hint">Ein Stern für die lustigste Antwort, ein Kreuz für eine, die nicht zählen soll. ${state.players.length > 2 ? 'Raus ist sie erst, wenn genug andere auch dagegen sind.' : 'Mit deinem Kreuz ist sie raus.'}</p>${state.entries.map(e => { const mine = state.mine.includes(e.k); return `<div class="item" data-k="${e.k}">${strip(e.text, e.text + state.item)}${mine ? '<em>Das ist deine.</em>' : `${e.fits ? `<button type="button" class="st" aria-pressed="false" aria-label="Stern für ${esc(e.text)}">${star}</button><button type="button" class="no" aria-pressed="false" aria-label="${esc(e.text)} zählt nicht">${cross}</button>` : '<em style="grid-column:3">Falscher Buch&shy;stabe</em>'}`}</div>`; }).join('')}<button class="go wide" id="ok">Fertig</button></div>`;
 }
 after.vote = () => {
-  const draw = () => $$('.item').forEach(el => { const k = +el.dataset.k; $('.st', el)?.setAttribute('aria-pressed', ballot.star === k); $('.no', el)?.setAttribute('aria-pressed', ballot.no.has(k)); el.classList.toggle('nix', ballot.no.has(k)); });
-  $$('.item').forEach(el => { const k = +el.dataset.k; if ($('.st', el)) $('.st', el).onclick = () => { ballot.star = ballot.star === k ? null : k; ballot.no.delete(k); draw(); }; if ($('.no', el)) $('.no', el).onclick = () => { ballot.no.has(k) ? ballot.no.delete(k) : ballot.no.add(k); if (ballot.star === k) ballot.star = null; draw(); }; });
+  const draw = () => $$('.item').forEach(el => { const k = +el.dataset.k; $('.st', el)?.setAttribute('aria-pressed', ballot.star === k); $('.no', el)?.setAttribute('aria-pressed', ballot.no === k); el.classList.toggle('nix', ballot.no === k); });
+  $$('.item').forEach(el => { const k = +el.dataset.k; if ($('.st', el)) $('.st', el).onclick = () => { ballot.star = ballot.star === k ? null : k; if (ballot.no === k) ballot.no = null; draw(); }; if ($('.no', el)) $('.no', el).onclick = () => { ballot.no = ballot.no === k ? null : k; if (ballot.star === k) ballot.star = null; draw(); }; });
   $('#ok').onclick = sendVote; tick(sendVote); draw();
 };
 function result() {
   const e = state.entries.find(x => x.who.includes(state.me));
   if (!e) return mid(`${sticker(me().av)}<p class="note">Hier hattest du nichts stehen.</p>`);
   const T = { ok: 'Zählt', dup: 'Doppelt', solo: 'Einzige richtige', letter: 'Falscher Buchstabe', out: 'Abgelehnt' };
-  return mid(`${strip(e.text, e.text + state.item, 'data-big')}<b class="stamp ${['ok', 'solo'].includes(e.state) ? 'good' : ''}">${T[e.state]}</b><p class="score num">${e.pts ? '+' + e.pts : 0}</p><p class="note">${e.stars ? `Davon ${e.stars * 5} für ${e.stars === 1 ? 'einen Stern' : e.stars + ' Sterne'}.` : ({ dup: 'Jemand hatte dieselbe Idee, deshalb nur 5.', out: 'Mehr als die Hälfte war dagegen.', letter: 'Die Antwort beginnt nicht mit ' + state.letter + '.' })[e.state] ?? ''}</p>`);
+  return mid(`${strip(e.text, e.text + state.item, 'data-big')}<b class="stamp ${['ok', 'solo'].includes(e.state) ? 'good' : ''}">${T[e.state]}</b><p class="score num">${e.pts ? '+' + e.pts : 0}</p><p class="note">${e.stars ? `Davon ${e.stars * 5} für ${e.stars === 1 ? 'einen Stern' : e.stars + ' Sterne'}.` : ({ dup: 'Jemand hatte dieselbe Idee, deshalb nur 5.', out: 'Zu viele waren dagegen.', letter: 'Die Antwort beginnt nicht mit ' + state.letter + '.' })[e.state] ?? ''}</p>`);
 }
 after.result = () => { const b = $('[data-big]'); if (b) b.style.fontSize = '1.8rem'; };
 function final() { const p = place(); return mid(`${p === 1 ? crown.replace('class="crown"', 'class="crown" style="width:7rem;margin-bottom:-1.8rem"') : ''}${sticker(me().av, 'boil')}<h1 class="title" style="font-size:${fit(p === 1 ? 'Gewonnen!' : 'Platz 1')}">${ransom(p === 1 ? 'Gewonnen!' : `Platz ${p}`, 'p' + p)}</h1><p class="score num">${me().score}</p><p class="note">Punkte voller Quatsch</p>`); }

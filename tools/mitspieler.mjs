@@ -10,7 +10,7 @@ await Promise.all(['Oma', 'Ben', 'Tante Ute', 'Mia', 'Opa Heinz', 'Kyla', 'Papa'
     const at = (s.phase === 'last' ? 'write' : s.phase) + s.round + s.item;
     if (at !== did && s.chooser === s.me && ['pick', 'board'].includes(s.phase)) { did = at; await wait(tempo * 500); await rpc(s.phase === 'pick' ? { t: 'pick', ...me, round: s.round, i: Math.floor(Math.random() * 4) } : { t: 'go', ...me, round: s.round }); }
     if (at !== did && s.phase === 'write') { did = at; const a = []; for (const _ of s.cats) { await wait(tempo * 250 + Math.random() * tempo * 400); const w = W.find(x => x[0][0] === s.letter) ?? [s.letter]; a.push(Math.random() < .08 ? 'Hm, keine Ahnung' : Math.random() < .1 ? '' : w[Math.floor(Math.random() * w.length)]); await rpc({ t: 'draft', ...me, round: s.round, answers: a }); } await rpc({ t: 'done', ...me, round: s.round, answers: a }); }
-    if (at !== did && s.phase === 'vote') { did = at; await wait(1500 + Math.random() * tempo * 500); const o = s.entries.filter(e => !s.mine.includes(e.k)); await rpc({ t: 'vote', ...me, round: s.round, item: s.item, no: o.filter(() => Math.random() < .25).map(e => e.k), star: o.length ? o[Math.floor(Math.random() * o.length)].k : null }); }
+    if (at !== did && s.phase === 'vote') { did = at; await wait(1500 + Math.random() * tempo * 500); const o = s.entries.filter(e => !s.mine.includes(e.k)); await rpc({ t: 'vote', ...me, round: s.round, item: s.item, no: o.length > 1 && Math.random() < .6 ? o[Math.floor(Math.random() * o.length)].k : null, star: o.length ? o[Math.floor(Math.random() * o.length)].k : null }); }
     await wait(700);
   }
 }));

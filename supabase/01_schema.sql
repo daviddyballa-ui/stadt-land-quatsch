@@ -131,16 +131,17 @@ begin
 end $$;
 
 -- 10 für eine eigene Idee, 5 für eine doppelte, 20 für die einzige gültige. Jeder Stern bringt 5 dazu. Was nicht zählt, bringt 0, auch mit Sternen.
+-- Jede Person hat ein Kreuz und einen Stern. Raus ist eine Antwort ab einem Drittel Kreuze, mindestens zwei. Zu zweit reicht eins.
 create function quatsch.tally(r quatsch.rooms) returns quatsch.rooms language plpgsql set search_path = '' as $$
 begin
   with e as (
     select x, (x->>'k')::int k, x->'who' who, (x->>'fits')::boolean fits from jsonb_array_elements(r.entries) x
   ), v as (
     select e.*, (select count(*) from quatsch.players p where p.pin = r.pin and p.vote is not null and not who ? p.id) voters,
-      (select count(*) from quatsch.players p where p.pin = r.pin and not who ? p.id and p.vote->'no' @> to_jsonb(k)) no,
+      (select count(*) from quatsch.players p where p.pin = r.pin and not who ? p.id and p.vote->'no' = to_jsonb(k)) no,
       (select count(*) from quatsch.players p where p.pin = r.pin and not who ? p.id and p.vote->'star' = to_jsonb(k)) stars from e
   ), s as (
-    select v.*, case when not fits then 'letter' when no * 2 > voters then 'out' when jsonb_array_length(who) > 1 then 'dup' else 'ok' end st from v
+    select v.*, case when not fits then 'letter' when no > 0 and no >= least(voters, greatest(2, ceil(voters / 3.0))) then 'out' when jsonb_array_length(who) > 1 then 'dup' else 'ok' end st from v
   ), w as (
     select x, k, who, no, case when st in ('out', 'letter') then 0 else stars end stars, case when st = 'ok' and (select count(*) from quatsch.players p where p.pin = r.pin) > 2 and count(*) filter (where st in ('ok', 'dup')) over () = 1 then 'solo' else st end st2 from s
   )
@@ -243,7 +244,7 @@ begin
   elsif t = 'go' and not host and r.phase = 'board' and p.id = r.chooser and m->>'round' = r.round::text then
     r := quatsch.next_round(r);
   elsif t = 'vote' and not host and r.phase = 'vote' and p.vote is null and m->>'round' = r.round::text and m->>'item' = r.item::text then
-    update quatsch.players set vote = jsonb_build_object('no', case when jsonb_typeof(m->'no') = 'array' then m->'no' else '[]' end, 'star', case when jsonb_typeof(m->'star') = 'number' then m->'star' end) where id = p.id;
+    update quatsch.players set vote = jsonb_build_object('no', case jsonb_typeof(m->'no') when 'number' then m->'no' when 'array' then m->'no'->0 end, 'star', case when jsonb_typeof(m->'star') = 'number' then m->'star' end) where id = p.id;
     r.v := r.v + 1;
   elsif t = 'avatar' and not host then
     update quatsch.players set av = quatsch.avatar(m->'av') where id = p.id; r.v := r.v + 1;

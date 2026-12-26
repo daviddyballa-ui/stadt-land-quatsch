@@ -74,10 +74,10 @@ test('STOPP, geheime Abstimmung, Punkte', async () => {
   const pub = (await q('select payload from realtime.log where topic = $1', ['quatsch:' + g.c.pin])).map(r => r.payload).filter(x => x.phase !== 'result');
   assert.ok(!JSON.stringify(pub).includes('"who"') && !JSON.stringify(pub).includes('"answers"'));
   const K = Object.fromEntries(s.entries.map(e => [e.n > 1 ? 'dup' : e.text, e.k])), v = { round: 1, item: 1 };
-  await a.send('vote', { ...v, no: [K.dup, K.Kuh], star: K.Zebra }); // eigene Stimme gegen sich zählt nicht
-  await b.send('vote', { ...v, no: [K.Kuh], star: K.dup });          // eigener Stern zählt nicht
-  await c.send('vote', { ...v, no: [], star: K.Kuh });
-  s = state(await d.send('vote', { ...v, no: [], star: K.dup })); assert.equal(s.phase, 'result');
+  await a.send('vote', { ...v, no: K.Kuh, star: K.Zebra });
+  await b.send('vote', { ...v, no: [K.Kuh, K.Zebra], star: K.dup }); // alte Handyseite schickt eine Liste: nur das erste Kreuz gilt. Eigener Stern zählt nicht
+  await c.send('vote', { ...v, no: K.dup, star: K.Kuh }); // ein Kreuz allein reicht nicht
+  s = state(await d.send('vote', { ...v, no: null, star: K.dup })); assert.equal(s.phase, 'result');
   const dup = s.entries.find(e => e.n > 1);
   assert.deepEqual([dup.state, dup.stars, dup.pts], ['dup', 1, 10]);
   assert.deepEqual([by(s, 'Zebra').state, by(s, 'Zebra').stars, by(s, 'Zebra').pts], ['letter', 0, 0]);
@@ -86,7 +86,7 @@ test('STOPP, geheime Abstimmung, Punkte', async () => {
   s = await g.next(); assert.equal(s.phase, 'board');
   s = await g.write('K'); assert.deepEqual(s.players.map(p => p.n), [0, 0, 0, 0]);
   await a.send('draft', { round: 2, answers: ['Kalle'] }); s = await g.next(); assert.equal(s.phase, 'vote');
-  for (const p of [b, c, d]) s = state(await p.send('vote', { round: 2, item: 1, no: [], star: null }));
+  for (const p of [b, c, d]) s = state(await p.send('vote', { round: 2, item: 1, no: null, star: null }));
   assert.equal(s.phase, 'result', 'Ada sieht nur die eigene Antwort und muss nicht abstimmen'); assert.equal(s.entries[0].state, 'solo'); assert.equal(s.players[0].score, 30);
   await g.next(); s = await g.next({ end: true }); assert.equal(s.phase, 'final'); assert.equal(s.best.length, 1);
   s = await g.next(); assert.equal(s.phase, 'lobby'); assert.deepEqual(s.players.map(p => p.score), [0, 0, 0, 0]);
@@ -100,4 +100,13 @@ test('Alte und fremde Nachrichten ändern nichts', async () => {
   await g.ps[0].send('draft', { round: 9, answers: ['x'] }); s = state(await g.ps[0].send('next', { from: 'write', round: 1, item: 0 })); assert.equal(s.phase, 'write'); assert.deepEqual(s.answers, []);
   assert.equal((await call({ t: 'poll', pin: g.c.pin, token: 'x' }))[0].t, 'kicked'); assert.equal((await call({ t: 'resumeHost', pin: g.c.pin, token: 'x' }))[0].t, 'gone');
   assert.equal(code(await call([])), 'bad');
+});
+
+test('Zu zweit reicht ein Kreuz', async () => {
+  const g = await setup(['Ada', 'Bo'], { rounds: 4 }), [a, b] = g.ps, r = { round: 1 };
+  await g.write('K'); await a.send('done', { ...r, answers: ['Kuh'] });
+  let s = state(await b.send('done', { ...r, answers: ['Kamel'] })); assert.equal(s.phase, 'vote');
+  const k = t => s.entries.find(e => e.text === t).k, v = { ...r, item: 1 };
+  await a.send('vote', { ...v, no: k('Kamel'), star: null }); s = state(await b.send('vote', { ...v, no: null, star: k('Kuh') }));
+  assert.equal(by(s, 'Kamel').state, 'out'); assert.equal(by(s, 'Kuh').state, 'ok'); assert.equal(by(s, 'Kuh').pts, 15);
 });
