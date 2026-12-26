@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stadt, Land, Quatsch: großer Bildschirm</title>
+<link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="./base.css">
+<link rel="stylesheet" href="./host.css">
+</head>
+<body>
+<header id="hud"><span id="where"></span><span class="tools"><button id="fresh" type="button">Neue Lobby</button><button id="mute" type="button"></button><button id="full" type="button">Vollbild</button></span></header>
+<main id="scene"></main>
+<p id="net" role="status" hidden></p>
+<dialog id="own"><form method="dialog" id="ownForm">
+  <h2>Eigene Kategorien</h2><p>Zum Beispiel: Das sagt Tante Ute an Weihnachten. Eigene Kategorien stehen zuerst zur Auswahl.</p>
+  <ul id="ownList"></ul>
+  <label for="oc">Kategorie</label><div class="row"><input id="oc" maxlength="60" autocomplete="off"><button type="button" class="go" id="oadd">Dazukleben</button></div>
+  <button class="plain" value="ok">Fertig</button>
+</form></dialog>
+<dialog id="ask" aria-labelledby="askText"><form method="dialog"><h2 id="askText"></h2><div class="row"><button class="go" id="askYes" value="ja"></button><button class="plain" value="">Abbrechen</button></div></form></dialog>
+<script type="module" src="./host.js"></script>
+</body>
+</html>

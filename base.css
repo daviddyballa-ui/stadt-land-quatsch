@@ -1,0 +1,53 @@
+@font-face { font-family: Archivo; font-weight: 100 900; src: url(./fonts/Archivo-var.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Bebas; src: url(./fonts/BebasNeue-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: CourierP; font-weight: 700; src: url(./fonts/CourierPrime-700.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: DMSerif; font-style: italic; src: url(./fonts/DMSerifDisplay-400-italic.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Marker; src: url(./fonts/PermanentMarker-400-normal.woff2) format('woff2'); font-display: swap; }
+:root { --ink: #111; --white: #fff; --yellow: #ffe100; --pink: #ff5fa2; --red: #e8391d; --green: #1fbf75; --lilac: #b48cff; --bg: #2f2bd8; --soft: #55555f; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { font: 500 1rem/1.3 Archivo, 'Helvetica Neue', Arial, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
+/* Druckraster auf dem Tonpapier */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle, #0000004d 26%, #0000 29%) 0 0 / 14px 14px; -webkit-mask: linear-gradient(155deg, #0000 45%, #000); mask: linear-gradient(155deg, #0000 45%, #000); }
+button, input { font: inherit; color: inherit; border-radius: 0; }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; box-shadow: 0 0 0 3px #111; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Schnipselschrift */
+.ransom { display: inline-block; line-height: 1.12; filter: drop-shadow(.03em .05em 0 #0006); }
+.ransom .w { display: inline-block; white-space: nowrap; margin: .02em 0; }
+.ransom .w + .w, .ransom .w { margin-right: .16em; }
+.bit { display: inline-block; font-style: normal; padding: .1em .15em .06em; margin: 0 -.015em; transform: translateY(var(--y)) rotate(var(--r)); line-height: .95; }
+.words .bit { padding: .14em .24em .1em; margin: .03em 0; }
+.words { line-height: 1.22; }
+.f0 { font-family: Archivo; font-weight: 900; font-stretch: 100%; } .f1 { font-family: Bebas, Impact, sans-serif; font-size: 1.16em; } .f2 { font-family: DMSerif, Georgia, serif; font-style: italic; } .f3 { font-family: CourierP, monospace; font-weight: 700; } .f4 { font-family: Marker, cursive; font-size: .92em; }
+.b0 { background: #fff; color: #111; } .b1 { background: #111; color: #fff; } .b2 { background: var(--yellow); color: #111; } .b3 { background: var(--pink); color: #111; } .b4 { background: #dcdce2; color: #111; } .b5 { background: var(--green); color: #111; } .b6 { background: #ff9b2e; color: #111; } .b7 { background: #fff; color: #c8102e; }
+
+.strip { position: relative; transform: rotate(var(--r)); filter: drop-shadow(.1em .14em 0 #0005); max-width: 100%; }
+.slip { color: #111; display: block; padding: .42em .75em .36em; background: #fff; overflow-wrap: anywhere; line-height: 1.08; }
+.s0 .slip { font-family: Archivo; font-weight: 800; } .s1 .slip { font-family: Bebas, Impact, sans-serif; font-size: 1.2em; background: var(--yellow); } .s2 .slip { font-family: DMSerif, Georgia, serif; font-style: italic; font-size: 1.08em; } .s3 .slip { font-family: CourierP, monospace; font-weight: 700; background: #e6e6ea; } .s4 .slip { font-family: Marker, cursive; } .s5 .slip { font-family: Archivo; font-weight: 800; background: #111; color: #fff; }
+
+.go { background: var(--yellow); color: #111; font-weight: 900; padding: .8em 1.3em .75em; clip-path: polygon(.2em .1em, 99% 0, 100% 92%, 52% 100%, 0 95%); transition: transform .1s steps(2), background .1s; }
+.go:hover { background: #fff; transform: rotate(-1deg) scale(1.03); }
+.go:active { transform: scale(.96); }
+.go:disabled { background: #cfcfd6; color: #55555f; cursor: default; transform: none; }
+.go:focus-visible, .chip:focus-visible { outline-offset: -5px; outline-color: #111; }
+.sticker { display: block; overflow: visible; filter: drop-shadow(.12em .16em 0 #0005); }
+.scissors { overflow: visible; } .blade { transform-origin: 36px 30px; } .blade.a { animation: snipA .5s steps(3) infinite alternate; } .blade.b { animation: snipB .5s steps(3) infinite alternate; }
+@keyframes snipA { to { transform: rotate(16deg); } } @keyframes snipB { to { transform: rotate(-16deg); } }
+
+/* Stop-Motion: alles bewegt sich in wenigen, sichtbaren Schritten */
+@keyframes slapIn { 0% { opacity: 0; transform: translateY(-1.2em) rotate(calc(var(--r, 0deg) + 14deg)) scale(1.5); } 1% { opacity: 1; } 70% { transform: rotate(calc(var(--r, 0deg) - 3deg)) scale(.95); } 100% { opacity: 1; transform: translateY(var(--y, 0)) rotate(var(--r, 0deg)); } }
+@keyframes boil { 0%, 100% { rotate: 0deg; } 33% { rotate: 1.3deg; } 66% { rotate: -1.1deg; } }
+.boil { animation: boil 1.1s steps(1) infinite; }
+.pop .bit { animation: slapIn .3s steps(4) both; animation-delay: calc(var(--i) * 45ms + var(--d, 0ms)); }
+.rip { position: fixed; inset: -4rem -2rem -3rem; z-index: 50; pointer-events: none; animation: rip .62s steps(8) both; }
+.rip::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #0003 26%, #0000 29%) 0 0 / 14px 14px; }
+@keyframes rip { to { transform: translateY(-112%) rotate(-5deg); } }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.confetti i { position: absolute; top: -3rem; width: 1.2rem; height: 1.6rem; animation: fall var(--t) steps(26) var(--d) infinite both; }
+@keyframes fall { to { transform: translate(var(--x), 115vh) rotate(620deg); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } .confetti, .rip { display: none; } }
