@@ -280,7 +280,7 @@ begin
   if r.v <> v0 then
     update quatsch.rooms set phase = r.phase, round = r.round, item = r.item, v = r.v, since = r.since, duration = r.duration, settings = r.settings, own = r.own, seen = r.seen, offered = r.offered, chooser = r.chooser,
       letters = r.letters, deck = r.deck, entries = r.entries, best = r.best, stopper = r.stopper, touched_at = now() where pin = r.pin;
-    perform realtime.send(st, 'state', 'quatsch:' || r.pin, false);
+    perform realtime.send(st, 'state', 'quatsch:' || r.pin, true);
   elsif r.touched_at < now() - interval '10 minutes' then update quatsch.rooms set touched_at = now() where pin = r.pin;
   end if;
   if t = 'leave' then return '[]'; end if;
@@ -294,6 +294,9 @@ exception
   when unique_violation then return quatsch.err('name', 'Diesen Namen gibt es schon. Nimm einen anderen.');
   when invalid_text_representation or numeric_value_out_of_range or invalid_parameter_value then return quatsch.err('bad', '');
 end $$;
+
+-- Von außen darf man Spielstände nur mithören. Senden kann allein die Datenbank, sonst könnte jeder mit PIN falsche Stände verschicken.
+create policy quatsch_mithoeren on realtime.messages for select to anon using (extension = 'broadcast' and realtime.topic() like 'quatsch:%');
 
 revoke all on all functions in schema quatsch from public;
 revoke all on function public.quatsch(jsonb) from public;

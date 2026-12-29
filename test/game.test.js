@@ -72,6 +72,7 @@ test('STOPP, geheime Abstimmung, Punkte', async () => {
   assert.equal(s.phase, 'vote'); assert.equal(s.entries.length, 3); assert.equal(s.mine.length, 1);
   assert.ok(!JSON.stringify(s.entries).includes('who'));
   const pub = (await q('select payload from realtime.log where topic = $1', ['quatsch:' + g.c.pin])).map(r => r.payload).filter(x => x.phase !== 'result');
+  assert.equal((await q('select 1 from realtime.log where private is not true')).length, 0, 'Spielstände nur über den geschützten Kanal');
   assert.ok(!JSON.stringify(pub).includes('"who"') && !JSON.stringify(pub).includes('"answers"'));
   const K = Object.fromEntries(s.entries.map(e => [e.n > 1 ? 'dup' : e.text, e.k])), v = { round: 1, item: 1 };
   await a.send('vote', { ...v, no: K.Kuh, star: K.Zebra });

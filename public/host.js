@@ -1,4 +1,4 @@
-import { $, $$, esc, connect, store, reduced } from './common.js';
+import { $, $$, esc, connect, store, reduced } from './common.js?v=3';
 import { ransom, strip, tear, cut, rip, confetti, roundColor, COLORS } from './paper.js';
 import { sticker, DEFS, scissors, star, crown, THINGS } from './art.js';
 import { qrSvg } from './vendor.js';

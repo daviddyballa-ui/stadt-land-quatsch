@@ -1,5 +1,5 @@
 // Papier, Schere, Kleber: alles, was wie ausgeschnitten aussieht.
-import { esc } from './common.js';
+import { esc } from './common.js?v=3';
 export function rng(seed) {
   let a = 0; for (const c of String(seed)) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0;
   return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
