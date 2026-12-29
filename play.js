@@ -1,4 +1,4 @@
-import { $, $$, esc, connect, store, uuid } from './common.js';
+import { $, $$, esc, connect, store, uuid } from './common.js?v=3';
 import { ransom, strip, tear, cut, roundColor, COLORS, confetti } from './paper.js';
 import { sticker, DEFS, OPTIONS, randomAvatar, nameOf, star, cross, crown } from './art.js';
 document.body.insertAdjacentHTML('afterbegin', DEFS);

@@ -28,7 +28,7 @@ export function connect({ onOpen, onMessage, onStatus }) {
     chan?.unsubscribe(); live = false;
     if (!URL_DB) return; // lokale Testdatenbank kennt kein Realtime
     client ??= new RealtimeClient(URL_DB.replace(/^http/, 'ws') + '/realtime/v1', { params: { apikey: KEY } });
-    const c = chan = client.channel('quatsch:' + pin, { config: { private: false } });
+    const c = chan = client.channel('quatsch:' + pin, { config: { private: true } });
     c.on('broadcast', { event: 'state' }, ({ payload }) => me?.pin === payload.pin && take(payload, false))
       .subscribe(s => { if (c !== chan) return; live = s === 'SUBSCRIBED'; again(live ? 0 : 1200); });
   }
